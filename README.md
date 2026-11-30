@@ -1,6 +1,6 @@
 # AI Pipeline — Evidence-First Multi-Agent Workbench
 
-> **Kiroween 2026 Submission (`Frankenstein` Category)** · **Zero-Dependency Python 3.11+ Standard Library** · [Judge 60-Second Quickstart (`START-HERE.md`)](START-HERE.md) · [中文文档 (Chinese)](README.zh-CN.md)
+> **Kiroween 2026 Submission (`Frankenstein` Category)** · **Live Hosted English Workbench: [`https://ai-pipeline-workbench.onrender.com`](https://ai-pipeline-workbench.onrender.com)** (zero login / zero API keys) · [Judge Quickstart (`START-HERE.md`)](START-HERE.md) · [Demo Video English Translation](docs/demo-video-translation.en.md) · [中文文档 (Chinese)](README.zh-CN.md)
 
 **AI Pipeline** (`agent-orchestrator`, **v0.5.10**) stitches heterogeneous cloud LLM APIs, local authenticated coding CLIs, hardened Docker sandboxes, deterministic OS test processes, non-executing AST/JSON reviews, and hash-locked human approval gates into one verifiable multi-agent engineering workbench—with **zero third-party Python runtime dependencies (`0` `pip install` packages)**.
 

@@ -4,6 +4,9 @@ Welcome! **AI Pipeline** (`agent-orchestrator`, v0.5.10) is our **Kiroween 2026 
 
 No model API keys, cloud accounts, or third-party `pip` packages are needed to verify this submission.
 
+- **Live Hosted English Workbench (Recommended for Judges)**: [`https://ai-pipeline-workbench.onrender.com`](https://ai-pipeline-workbench.onrender.com) — opens directly in English + `🎃 Kiroween` theme with zero login required (free-tier instances may take ~30s to wake on first visit).
+- **Demo Video English Transcript & On-Screen UI Translation**: [`docs/demo-video-translation.en.md`](docs/demo-video-translation.en.md) & [`docs/demo-video-en.srt`](docs/demo-video-en.srt).
+
 ---
 
 ## 1. Prerequisites

@@ -1,0 +1,74 @@
+1
+00:00:00,000 --> 00:00:09,000
+Most AI agent wrappers trust an LLM when it says, "I fixed the bug." AI Pipeline is different. Built for Kiroween's
+[Screen UI: Workspace / Run Overview — "Make every multi-agent step backed by verifiable evidence."]
+
+2
+00:00:09,000 --> 00:00:17,000
+Frankenstein category, it stitches cloud LLM APIs, local coding CLIs like Claude Code, Codex, and Qwen, Docker
+[Screen UI: 4-Stage Pipeline — 01 Requirements, 02 Collaborative Coding, 03 OS Verification, 04 Review & Approval Gate]
+
+3
+00:00:17,000 --> 00:00:24,000
+sandboxes, and real test runners into one zero-dependency Python workbench.
+[Screen UI: Dark theme view — Run Activity & Immutable Evidence, Sandbox & Gates, Roundtable, Telemetry & Arena]
+
+4
+00:00:24,000 --> 00:00:33,000
+Running purely on the Python 3.11 standard library, our embedded web console features a custom Kiroween purple-gold theme and a global Ctrl+K
+[Screen UI: Kiroween theme active; Top bar buttons: Command Palette (Ctrl+K), Theme Switcher, English/Chinese toggle]
+
+5
+00:00:33,000 --> 00:00:41,000
+command palette. Let's load a five-stage engineering showcase with zero external API keys required.
+[Screen UI: New Task dialog — Project: kiroween-demo (Simulated Executors) | Prompt: Kiroween 5-Stage Verification Showcase]
+
+6
+00:00:41,000 --> 00:00:44,000
+Watch each stage advance in real time.
+[Screen UI: Task Room — Status: Pending -> Running (0 / 5 stages completed)]
+
+7
+00:00:44,000 --> 00:00:54,000
+Requirements, architecture design, code generation with non-zero Git diff enforcement, and a real Python test process verified by OS exit code.
+[Screen UI: Stages — Requirements (Done #1), Design (Done #1), Coding (Running), Testing (Pending), Human Acceptance (Pending)]
+
+8
+00:00:54,000 --> 00:01:04,000
+At the acceptance gate, SHA-256 hashes are locked. We inspect the unified code diff, click approve, and complete the workflow.
+[Screen UI: Awaiting Approval (4 / 5 stages) — Code Diff modal: coding_output.py (SHA Verified)]
+
+9
+00:01:04,000 --> 00:01:12,000
+For complex engineering decisions, AI Pipeline stitches multiple minds together. Launch a live multi-model roundtable
+[Screen UI: Workflow Completed (5 / 5 stages) — Real Python test record: Exit code 0, Elapsed 0.20s]
+
+10
+00:01:12,000 --> 00:01:22,000
+where a red-team skeptic challenges the developer, or open the dual-model arena to pit two coding CLIs against each other in isolated Git worktrees.
+[Screen UI: All 5 stages green — Execution Evidence, Budget & Usage, Artifact Archive, Roundtable Topics]
+
+11
+00:01:22,000 --> 00:01:27,000
+Behind the scenes, Kiro powered our spec-driven development in our root
+[Screen UI: Execution log — "Ready for human approval gate in Web Workbench" & "Human approval applied"]
+
+12
+00:01:27,000 --> 00:01:36,000
+.kiro directory. Architecture specs defined hash invariants, Kiro steering enforced our zero-dependency standard library constraint, and Kiro agent hooks
+[Screen UI: Completed Task Room — Export Report, Archive, Create Follow-Up Task, Comments]
+
+13
+00:01:36,000 --> 00:01:44,000
+automatically ran unit and DOM contract tests on every edit. Zero external runtime dependencies.
+[Screen UI: Task Worktree sidebar — Completed run recorded in SQLite WAL history]
+
+14
+00:01:44,000 --> 00:01:51,000
+Over 600 automated tests. Cryptographic evidence at every step. AI Pipeline
+[Screen UI: Workspace Overview — Registered Projects: 1 | Loaded Tasks: 1 | Completed/Waiting: 1 / 0 | Adapters: 10]
+
+15
+00:01:51,000 --> 00:01:58,000
+turns multi-agent chaos into verifiable engineering. Thank you for watching.
+[Note: The live hosted English workbench is available at https://ai-pipeline-workbench.onrender.com]

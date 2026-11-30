@@ -14,25 +14,28 @@ This file contains ready-to-copy text for **Devpost**, **YouTube Studio**, and *
   `Frankenstein`
 - **Built With Tags**:
   `kiro`, `python`, `claude-code`, `openai-api`, `deepseek`, `qwen`, `docker`, `sqlite`, `server-sent-events`, `git`
-- **"Try it out" Links** (put the Live Hosted Workbench URL FIRST after deploying via `render.yaml` / Docker!):
-  1. `Live Functional Application (Hosted English Workbench)` -> `https://<your-deployed-url>` *(e.g. `https://ai-pipeline-workbench.onrender.com` — no login or API key required; starts directly in English + Kiroween theme)*
+- **"Try it out" Links** (Live Hosted Workbench URL FIRST):
+  1. `Live Functional Application (Hosted English Workbench)` -> `https://ai-pipeline-workbench.onrender.com` *(no login or API key required; starts directly in English + Kiroween theme)*
   2. `GitHub Repository` -> `https://github.com/zjungang462-netizen/ai-pipeline`
   3. `Judge Quickstart (START-HERE)` -> `https://github.com/zjungang462-netizen/ai-pipeline/blob/main/START-HERE.md`
   4. `Verified Judge Release (ZIP)` -> `https://github.com/zjungang462-netizen/ai-pipeline/releases/latest`
 - **Devpost "Testing Instructions / Access Credentials" Field (Copy-Paste into the Submission Form)**:
   ```text
-  Live Application URL: https://<your-deployed-url>
-  Login Credentials: None required (public sandbox demo auto-initializes a same-origin session with zero API keys needed; if your deployment uses PIPELINE_DASHBOARD_TOKEN, paste the access token here).
+  Live Application URL: https://ai-pipeline-workbench.onrender.com
+  Login Credentials: None required (public sandbox demo auto-initializes a same-origin session with zero API keys needed).
 
   60-Second Interactive Browser Walkthrough:
-  1. Open the Live Application URL above (loads directly in English and the Kiroween theme; free-tier containers may take ~30s to wake on first load).
+  1. Open https://ai-pipeline-workbench.onrender.com (loads directly in English and the Kiroween theme; free-tier container may take ~30s to wake on first load).
   2. If a previous judge left an active run in "Waiting for approval" in the left sidebar, click it to inspect and click "Review & approve this artifact" (or "Stop execution") before starting a fresh run.
-  3. Click "⚡ Load the five-stage demo template" on the home screen, then click "Create & start".
+  3. Click "⚡ Load the five-stage demo template" on the home screen, then click "Start demo workflow" (or "Create & start").
   4. Watch the 5-stage evidence loop run (~5s): Attempt #1 intentionally writes a buggy normalize(value), real Python assertions exit with code 1 and persist a test_feedback event, Attempt #2 repairs the code in an isolated Git worktree and passes (exit code 0), and an independent non-executing Python AST reviewer writes review_verdict.json before pausing at Human acceptance.
   5. Click "View code diff ↗" on Implementation, open "review_verdict.json" under Artifact archive, and click "Review & approve this artifact" on Human acceptance to complete all 5 stages.
 
   Local Zero-Key CLI Alternative (Python 3.11+ & Git, zero pip install):
   python -X utf8 agent-orchestrator/scripts/verify_judge_demo.py
+
+  English Demo Video Translation & On-Screen UI Guide (for https://youtu.be/6LW1qBKOxC4):
+  https://github.com/zjungang462-netizen/ai-pipeline/blob/main/docs/demo-video-translation.en.md
   ```
 - **Portfolio Profile `Website` Field**:
   `https://github.com/zjungang462-netizen/ai-pipeline`
