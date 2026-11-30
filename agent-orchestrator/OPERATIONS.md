@@ -1,3 +1,5 @@
+> **English Version**: See **[OPERATIONS.en.md](OPERATIONS.en.md)** for the English translation of hosted demo deployment, Docker sandboxes, supervision, and backup procedures.
+
 # 主线验收、工作台守护与自动修复基准
 
 ## GitHub 检查

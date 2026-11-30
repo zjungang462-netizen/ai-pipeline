@@ -201,7 +201,9 @@
   'error.arenaActiveWork':'This project still has an active task or roundtable. Stop it before merging an arena candidate.',
   'error.arenaIncomplete':'Only completed arena jobs can be adopted.','error.discussionStale':'The configuration bound to the roundtable changed; another configuration will not be used.',
   'error.arenaCandidateFailed':'Candidate execution failed','error.arenaNoChanges':'No eligible code changes','error.arenaNoScope':'No allowed files declared for this round',
-  'error.arenaOutOfScope':'Changes exceed the allowed file scope','error.arenaNoTestPreset':'No acceptance test selected','error.arenaTestFailed':'Candidate did not pass acceptance tests'
+  'error.arenaOutOfScope':'Changes exceed the allowed file scope','error.arenaNoTestPreset':'No acceptance test selected','error.arenaTestFailed':'Candidate did not pass acceptance tests',
+  'error.sessionRequired':'Session required; open the workbench link or enter your access token.',
+  'error.publicDemoReadOnly':'Modifying projects or launching live arena tools is disabled in public demo mode.'
  };
  const statusEn={pending:'Pending',running:'Running',recovering:'Recovering',paused:'Paused',waiting_approval:'Awaiting approval',waiting_external:'Waiting for external conditions',waiting_owner:'Waiting for owner action',done:'Completed',failed:'Failed',timeout:'Timed out',cancelled:'Cancelled',awaiting_approval:'Awaiting approval',stale:'Needs rerun',interrupted:'Interrupted',queued:'Queued',completed:'Roundtable complete',applied:'Applied',rejected:'Rejected',archived:'Archived',unknown:'Unknown'};
  const stageEn={requirements:'Requirements analysis',design:'Solution design',code_review:'Code review',repair_plan:'Repair plan',coding:'Implementation',testing:'Test verification','测试器':'Test runner','离线示例':'Offline example',review:'Independent review',final_review:'Final review',self_tests:'Regression tests',environment:'Environment check',acceptance:'Human acceptance',architect:'Architect',developer:'Developer',skeptic:'Red-team skeptic',reviewer:'Reviewer',consensus:'Roundtable consensus',lead:'Technical lead',cross_review:'Cross-review'};
@@ -217,7 +219,8 @@
  function t(key,fallback,vars){return format(language==='en'?(messages[key]??fallback??key):(fallback??key),vars);}
  function initial(){
   let query='';try{if(typeof location!=='undefined')query=new URLSearchParams(location.search).get('lang')||'';}catch{}
-  return normalize(query||storage.get()||(typeof globalThis!=='undefined'&&globalThis.PIPELINE_LANG)||'zh-CN');
+  const docLang=(typeof document!=='undefined'&&document.documentElement?.dataset?.defaultLang)||'';
+  return normalize(query||storage.get()||docLang||(typeof globalThis!=='undefined'&&globalThis.PIPELINE_LANG)||'zh-CN');
  }
  function attr(element,name,key){
   if(!key)return;
@@ -270,7 +273,9 @@
   'error.invalidTask':'任务必须为 1 到 64000 字符。','error.invalidArenaTask':'竞技场任务描述须为 1..16000 字符。',
   'error.arenaActiveWork':'该项目尚有运行中的任务或会诊，请先停止再合并竞技场候选。','error.arenaIncomplete':'只能采纳已完成的竞技场任务。',
   'error.arenaCandidateFailed':'候选生成失败','error.arenaNoChanges':'候选没有可采纳的改动','error.arenaNoScope':'本轮未声明允许改动的文件',
-  'error.arenaOutOfScope':'候选改动超出允许的文件范围','error.arenaNoTestPreset':'本轮未选择验收测试','error.arenaTestFailed':'候选未通过验收测试'
+  'error.arenaOutOfScope':'候选改动超出允许的文件范围','error.arenaNoTestPreset':'本轮未选择验收测试','error.arenaTestFailed':'候选未通过验收测试',
+  'error.sessionRequired':'请使用本机终端中的工作台链接建立会话。',
+  'error.publicDemoReadOnly':'公开演示模式下不可修改项目配置或启动本机竞技场。'
  };
  function error(value){
   const text=String(value||'');
@@ -285,7 +290,9 @@
    [/该项目尚有运行中的任务或会诊/i,'error.arenaActiveWork'],[/只能采纳已完成的竞技场任务/i,'error.arenaIncomplete'],
    [/^候选生成失败$/,'error.arenaCandidateFailed'],[/^候选没有可采纳的改动$/,'error.arenaNoChanges'],
    [/^本轮未声明允许改动的文件$/,'error.arenaNoScope'],[/^候选改动超出允许的文件范围$/,'error.arenaOutOfScope'],
-   [/^本轮未选择验收测试$/,'error.arenaNoTestPreset'],[/^候选未通过验收测试$/,'error.arenaTestFailed']
+   [/^本轮未选择验收测试$/,'error.arenaNoTestPreset'],[/^候选未通过验收测试$/,'error.arenaTestFailed'],
+   [/请使用本机终端中的工作台链接|请使用终端中本次启动的工作台链接|Session required|Invalid session token/i,'error.sessionRequired'],
+   [/公开演示模式下不可|disabled in public demo mode/i,'error.publicDemoReadOnly']
   ];
   for(const [pattern,key] of rules)if(pattern.test(text))return language==='en'?messages[key]:errorZh[key];
   return text;

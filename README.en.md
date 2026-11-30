@@ -6,7 +6,7 @@
 
 Run the scripted `normalize_repair` showcase without API keys, model CLI logins, or paid calls. It uses deterministic fake adapters, real Python assertions, and a human approval gate.
 
-**Prerequisites:** Python 3.11+ and Git on `PATH`. The Python runtime uses only the standard library; no `pip install` is needed. Node.js is required for the full frontend contract tests, not for this showcase or the workbench. Supported targets are Windows and Linux/POSIX; Windows is the primary validated environment, and adapter coverage varies by platform. See [DELIVERY.md](agent-orchestrator/DELIVERY.md) for the validation boundaries.
+**Prerequisites:** Python 3.11+ and Git on `PATH`. The Python runtime uses only the standard library; no `pip install` is needed. Node.js is required for the full frontend contract tests, not for this showcase or the workbench. Supported targets are Windows and Linux/POSIX; Windows is the primary validated environment, and adapter coverage varies by platform. See [DELIVERY.en.md](agent-orchestrator/DELIVERY.en.md) for the validation boundaries.
 
 Run these commands **from the repository root**. If you are already in `agent-orchestrator/`, skip the `cd` and run the remaining commands unchanged. Use a fresh `--run-id` for each independent run. `--lang en` selects English CLI output; `PIPELINE_LANG=en` provides the same default, while Chinese remains the default without either option. English mode covers CLI help, status, diagnostics, and common CLI-owned configuration/deployment errors; task text, paths, adapter/model logs, artifacts, and evidence remain unchanged.
 
@@ -70,7 +70,7 @@ Open the exact tokenized localhost URL printed by the process, such as `http://1
 
 The workbench labels configurations containing `fake` adapters as simulations. The zero-key showcase needs no API keys or CLI logins and exercises stage transitions, real local test evidence, review, and human approval. It is a scripted product demonstration, not a model benchmark.
 
-Live API or coding-CLI examples require credentials or an existing CLI login and can incur cost. Review `task_workdir`, allowed files, test commands, and budgets before running them; start with [agent-orchestrator/README.md](agent-orchestrator/README.md).
+Live API or coding-CLI examples require credentials or an existing CLI login and can incur cost. Review `task_workdir`, allowed files, test commands, and budgets before running them; start with [agent-orchestrator/README.en.md](agent-orchestrator/README.en.md) and [agent-orchestrator/OPERATIONS.en.md](agent-orchestrator/OPERATIONS.en.md).
 
 ## Architecture
 
@@ -92,7 +92,7 @@ Code stages require non-zero changes, test stages execute configured `argv` comm
 
 ## Verification
 
-See [DELIVERY.md](agent-orchestrator/DELIVERY.md) for the authoritative quick/full acceptance procedures, platform limits, evidence retention, and release checks. From `agent-orchestrator/`, run:
+See [DELIVERY.en.md](agent-orchestrator/DELIVERY.en.md) for the authoritative quick/full acceptance procedures, platform limits, evidence retention, and release checks. From `agent-orchestrator/`, run:
 
 ```bash
 python -X utf8 scripts/verify_delivery.py --quick --redact-logs --output ../quick-verification
@@ -119,12 +119,17 @@ ai-pipeline/
 │   ├── orchestrator/              # Engine, adapters, state, evidence, dashboard
 │   ├── tests/                     # Offline regression and contract tests
 │   ├── scripts/                   # Verification and release tooling
-│   ├── DELIVERY.md                 # Acceptance procedures and delivery boundaries
+│   ├── README.en.md               # English orchestrator & adapter reference
+│   ├── DELIVERY.en.md             # English acceptance procedures and boundaries
+│   ├── OPERATIONS.en.md           # English deployment & operations guide
 │   └── kiroween-demo.example.toml
 ├── docs/screenshots/              # Workbench and approval-gate screenshots
+├── Dockerfile                     # Zero-dependency container image
+├── render.yaml                    # Render Blueprint for hosted public demo
 ├── LICENSE                        # MIT License
-├── README.md                      # Chinese documentation
-└── README.en.md                    # English judge path and overview
+├── README.md                      # Main English documentation
+├── README.en.md                   # English judge path and CLI walkthrough
+└── README.zh-CN.md                # Chinese documentation
 ```
 
 ## License

@@ -161,6 +161,92 @@ class Phase5HTTP(unittest.TestCase):
         finally:
             c.close()
 
+    def test_public_demo_mode_auto_session_english_html_and_lockdown(self):
+        with self.assertRaisesRegex(ValueError, 'offline fake-adapter'):
+            create_server(self.root/'bad-demo.sqlite3', [self.config], 0, public_demo=True)
+        demo_cfg = self.root/'demo.toml'
+        demo_cfg.write_text(
+            'task_workdir="demo-ws"\nstate_dir="demo-state"\n'
+            '[run_budget]\nmax_tokens=1000\nmax_duration_s=60\n'
+            '[adapters.a]\ntype="fake"\nkind="report"\n'
+            '[[stages]]\nname="requirements"\nkind="report"\nadapter="a"\nprompt="demo"\n',
+            encoding='utf8',
+        )
+        srv = create_server(self.root/'demo.sqlite3', [demo_cfg], 0, host='0.0.0.0',
+                            origin='https://demo.example', language='en', public_demo=True)
+        t = threading.Thread(target=srv.serve_forever, daemon=True); t.start()
+        self.addCleanup(lambda: (srv.application.closed.set(), srv.shutdown(),
+                                 srv.server_close(), t.join(5)))
+        def req(path, body=None, headers=None):
+            c = http.client.HTTPConnection('127.0.0.1', srv.server_port, timeout=5)
+            h = {'Host': 'demo.example'}
+            if body is not None:
+                h.update({'Origin': 'https://demo.example', 'Content-Type': 'application/json',
+                          'Idempotency-Key': 'public-demo-001'})
+            h.update(headers or {})
+            try:
+                c.request('POST' if body is not None else 'GET', path,
+                          json.dumps(body) if body is not None else None, h)
+                resp = c.getresponse(); raw = resp.read()
+                payload = json.loads(raw) if resp.getheader('Content-Type', '').startswith('application/json') else raw
+                return resp.status, payload, dict(resp.getheaders())
+            finally:
+                c.close()
+        # Cloud health probe via loopback/private IP succeeds; untrusted host stays 403.
+        st, health, _ = req('/api/health', headers={'Host': f'127.0.0.1:{srv.server_port}'})
+        self.assertEqual(st, 200); self.assertTrue(health['public_demo'])
+        st, denied, _ = req('/api/health', headers={'Host': 'untrusted.invalid'})
+        self.assertEqual(st, 403); self.assertIn('Host', denied['error'])
+        # Root HTML injects English default language and Kiroween theme without changing disk asset.
+        st, html_bytes, _ = req('/')
+        self.assertEqual(st, 200)
+        self.assertIn(b'data-default-lang="en"', html_bytes)
+        self.assertIn(b'data-default-theme="kiroween"', html_bytes)
+        # Auto-session issues HttpOnly Secure cookie and CSRF token.
+        st, sess, hdrs = req('/api/session')
+        self.assertEqual(st, 200); self.assertTrue(sess['public_demo'])
+        cookie = hdrs['Set-Cookie'].split(';')[0]
+        self.assertIn('Secure', hdrs['Set-Cookie'])
+        auth = {'Cookie': cookie, 'X-Workbench-CSRF': sess['csrf']}
+        st, cat, _ = req('/api/models/catalog', headers=auth)
+        self.assertEqual(st, 200); self.assertEqual(cat, {'adapters': {}, 'public_demo': True})
+        project_id = srv.application.service.list_projects()[0]['id']
+        for blocked_path, payload in (
+            ('/api/projects/register', {'name': 'x'}),
+            (f'/api/projects/{project_id}/remove', {'delete_config_file': False}),
+            (f'/api/projects/{project_id}/arena', {'task': 'x'}),
+            (f'/api/projects/{project_id}/arena/apply', {'arena_id': 'x'}),
+        ):
+            st, err, _ = req(blocked_path, payload, headers=auth)
+            self.assertEqual(st, 403, blocked_path)
+            self.assertIn('public demo mode', err['error'])
+
+    def test_fixed_bootstrap_token_and_english_auth_errors(self):
+        with self.assertRaisesRegex(ValueError, 'at least 12'):
+            create_server(self.root/'short.sqlite3', [self.config], 0, bootstrap_token='short')
+        fixed = 'kiroween-judge-demo-token-2026'
+        srv = create_server(self.root/'fixed.sqlite3', [self.config], 0,
+                            language='en', bootstrap_token=fixed)
+        t = threading.Thread(target=srv.serve_forever, daemon=True); t.start()
+        self.addCleanup(lambda: (srv.application.closed.set(), srv.shutdown(),
+                                 srv.server_close(), t.join(5)))
+        c = http.client.HTTPConnection('127.0.0.1', srv.server_port, timeout=5)
+        try:
+            c.request('POST', '/api/session', json.dumps({'token': 'wrong-token-value'}),
+                      {'Origin': srv.application.origin, 'Content-Type': 'application/json'})
+            r = c.getresponse(); err = json.loads(r.read())
+            self.assertEqual(r.status, 401); self.assertIn('Invalid session token', err['error'])
+        finally:
+            c.close()
+        c = http.client.HTTPConnection('127.0.0.1', srv.server_port, timeout=5)
+        try:
+            c.request('POST', '/api/session', json.dumps({'token': fixed}),
+                      {'Origin': srv.application.origin, 'Content-Type': 'application/json'})
+            r = c.getresponse(); ok = json.loads(r.read())
+            self.assertEqual(r.status, 200); self.assertIn('csrf', ok)
+        finally:
+            c.close()
+
 
 class StreamSessionTests(unittest.TestCase):
     def test_each_poll_reuses_one_session_without_holding_it_during_io(self):

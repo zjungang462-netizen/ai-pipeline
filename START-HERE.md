@@ -77,6 +77,7 @@ python -X utf8 -m orchestrator.cli --lang en approve kiroween-demo.example.toml 
 | [`.kiro/specs/`](.kiro/specs/) | Kiro architecture & feature specifications (`pipeline-architecture.md` and module requirement/design/task breakdowns) |
 | [`.kiro/steering/architecture-standards.md`](.kiro/steering/architecture-standards.md) | Always-on Kiro steering constraints (zero runtime dependencies, path/env sandboxing, hash-locked gates) |
 | [`.kiro/hooks/verify-orchestrator-tests.json`](.kiro/hooks/verify-orchestrator-tests.json) | `PostFileSave` Kiro hook (plus [`.kiro.hook`](.kiro/hooks/verify-orchestrator-tests.kiro.hook) for IDE 0.x) running `verify_judge_demo.py` whenever engine, adapter, or config files change |
-| `README.en.md` | Full English architecture overview, adapter matrix, and Docker quickstart |
-| `agent-orchestrator/README.md` | Detailed configuration schema & adapter capability tables (drift-checked via `generate_config_docs.py --check`) |
-| `agent-orchestrator/DELIVERY.md` | Offline vs. live verification boundaries and release proof criteria |
+| [`README.md`](README.md) / [`README.en.md`](README.en.md) | Full English architecture overview, hosted demo deployment (`render.yaml` / Docker), and CLI walkthrough |
+| [`agent-orchestrator/README.en.md`](agent-orchestrator/README.en.md) | English orchestrator reference: CLI commands, 10-adapter matrix, and TOML config guide |
+| [`agent-orchestrator/DELIVERY.en.md`](agent-orchestrator/DELIVERY.en.md) | Offline vs. live verification boundaries and dual-verified release criteria |
+| [`agent-orchestrator/OPERATIONS.en.md`](agent-orchestrator/OPERATIONS.en.md) | Hosted public demo deployment, Docker sandboxes, daemon supervision, and state backups |

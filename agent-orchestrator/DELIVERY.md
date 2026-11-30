@@ -1,3 +1,5 @@
+> **English Version**: See **[DELIVERY.en.md](DELIVERY.en.md)** for the English translation of delivery, offline verification, and testing boundaries.
+
 # 干净目录运行与验收
 
 ## 当前版本：0.5.10（CI 稳定化）

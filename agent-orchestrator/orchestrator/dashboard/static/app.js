@@ -644,7 +644,19 @@ function applyTheme(index){
  if($('theme-toggle')){$('theme-toggle').textContent=themeLabel(currentThemeIndex);$('theme-toggle').title=t('theme.toggleTitle','切换日间 / 暗黑 / Kiroween 主题');}
  try{if(typeof localStorage!=='undefined')localStorage.setItem('wb_theme',theme.id);}catch{}
 }
-try{if(typeof localStorage!=='undefined'){const saved=localStorage.getItem('wb_theme');const idx=THEMES.findIndex(x=>x.id===saved);if(idx>=0)applyTheme(idx);}}catch{}
+try{
+ const saved=typeof localStorage!=='undefined'?localStorage.getItem('wb_theme'):null;
+ const savedIdx=THEMES.findIndex(x=>x.id===saved);
+ if(savedIdx>=0)applyTheme(savedIdx);
+ else{
+  const defaultTheme=typeof document!=='undefined'?document.documentElement?.dataset?.defaultTheme:'';
+  const defaultIdx=THEMES.findIndex(x=>x.id===defaultTheme);
+  if(defaultIdx>=0){
+   currentThemeIndex=defaultIdx;
+   if(THEMES[defaultIdx].id!=='light')document.documentElement?.setAttribute?.('data-theme',THEMES[defaultIdx].id);
+  }
+ }
+}catch{}
 if($('theme-toggle')){$('theme-toggle').textContent=themeLabel(currentThemeIndex);$('theme-toggle').title=t('theme.toggleTitle','切换日间 / 暗黑 / Kiroween 主题');}
 if($('theme-toggle'))$('theme-toggle').onclick=()=>applyTheme(currentThemeIndex+1);
 async function launchQuickDemo(){

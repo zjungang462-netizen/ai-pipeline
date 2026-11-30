@@ -66,6 +66,8 @@ _ENGLISH_HELP = {
     '监听地址；默认仅回环，容器可用 0.0.0.0': 'Listen address; loopback by default, or 0.0.0.0 in a container',
     '外部访问源；非回环监听必须显式指定 HTTP(S) origin': 'External origin; required explicitly for non-loopback listeners',
     '启动后自动在默认浏览器打开本机工作台链接': 'Open the local workbench in the default browser',
+    '仅限离线模拟配置的公开演示模式（也可用 PIPELINE_PUBLIC_DEMO=1）': 'Public demo mode for offline simulation configs only (or set PIPELINE_PUBLIC_DEMO=1)',
+    '从环境变量读取固定启动令牌（也可用 PIPELINE_DASHBOARD_TOKEN）': 'Read a fixed bootstrap token from the named environment variable (or set PIPELINE_DASHBOARD_TOKEN)',
     '前置阶段组合 outputs_hash 审批凭据': 'Approval credential for the combined prerequisite outputs_hash',
     '代码提交 SHA 审批凭据': 'Approval credential for the code commit SHA',
     '同时管理指定诊断包目录': 'Also manage the specified diagnostic-package directory',
@@ -427,6 +429,27 @@ def cmd_unattended(args) -> int:
     return 1
 
 
+def _resolve_hosted_origin(public_demo: bool) -> str | None:
+    explicit = os.environ.get('PIPELINE_DASHBOARD_ORIGIN', '').strip()
+    if explicit:
+        return explicit
+    if not public_demo:
+        return None
+    render_url = os.environ.get('RENDER_EXTERNAL_URL', '').strip()
+    if render_url:
+        return render_url
+    space_host = os.environ.get('SPACE_HOST', '').strip()
+    if space_host:
+        return space_host if space_host.startswith(('http://', 'https://')) else f'https://{space_host}'
+    railway_domain = os.environ.get('RAILWAY_PUBLIC_DOMAIN', '').strip()
+    if railway_domain:
+        return railway_domain if railway_domain.startswith(('http://', 'https://')) else f'https://{railway_domain}'
+    fly_app = os.environ.get('FLY_APP_NAME', '').strip()
+    if fly_app:
+        return f'https://{fly_app}.fly.dev'
+    return None
+
+
 def cmd_dashboard(args) -> int:
     from .dashboard.server import serve
     configs = [Path(p).resolve() for p in args.config]
@@ -435,16 +458,52 @@ def cmd_dashboard(args) -> int:
     host = args.host.strip()
     if not host:
         raise ValueError("--host must not be empty" if _english(args) else "--host 不能为空")
+    public_demo = bool(
+        getattr(args, 'public_demo', False)
+        or os.environ.get('PIPELINE_PUBLIC_DEMO', '').strip().lower() in ('1', 'true', 'yes')
+    )
+    token_env = getattr(args, 'bootstrap_token_env', None)
+    if token_env:
+        bootstrap_token = os.environ.get(token_env, '').strip()
+        if not bootstrap_token:
+            raise ValueError(
+                f'Environment variable {token_env} is not set' if _english(args)
+                else f'环境变量 {token_env} 未设置'
+            )
+    else:
+        bootstrap_token = os.environ.get('PIPELINE_DASHBOARD_TOKEN', '').strip() or None
+    origin = _resolve_hosted_origin(public_demo) or args.origin
+    port = args.port
+    env_port = os.environ.get('PIPELINE_DASHBOARD_PORT', '').strip()
+    if not env_port and public_demo:
+        env_port = os.environ.get('PORT', '').strip()
+    if env_port:
+        try:
+            port = int(env_port)
+        except ValueError as error:
+            raise ValueError(
+                'Dashboard port environment variable must be an integer' if _english(args)
+                else '工作台端口环境变量必须是整数'
+            ) from error
+        if not 1 <= port <= 65535:
+            raise ValueError(
+                'Dashboard port must be between 1 and 65535' if _english(args)
+                else '工作台端口必须在 1 到 65535 之间'
+            )
     try:
         loopback = host.lower() == 'localhost' or ipaddress.ip_address(host).is_loopback
     except ValueError:
         loopback = False
-    if not loopback and not args.origin:
+    if not loopback and not origin:
         raise ValueError('--origin is required when --host is not loopback' if _english(args)
                          else '--host 不是回环地址时必须指定 --origin')
-    serve(Path(args.database).resolve(), configs, args.port, host=host,
-          open_browser=bool(args.open), language='en' if _english(args) else 'zh',
-          origin=args.origin)
+    serve_kwargs = dict(host=host, open_browser=bool(args.open),
+                        language='en' if _english(args) else 'zh', origin=origin)
+    if public_demo:
+        serve_kwargs['public_demo'] = True
+    if bootstrap_token is not None:
+        serve_kwargs['bootstrap_token'] = bootstrap_token
+    serve(Path(args.database).resolve(), configs, port, **serve_kwargs)
     return 0
 
 
@@ -814,6 +873,10 @@ def main(argv=None) -> int:
     sp.add_argument('--host', default='127.0.0.1', help='监听地址；默认仅回环，容器可用 0.0.0.0')
     sp.add_argument('--origin', help='外部访问源；非回环监听必须显式指定 HTTP(S) origin')
     sp.add_argument('--open', action='store_true', help='启动后自动在默认浏览器打开本机工作台链接')
+    sp.add_argument('--public-demo', action='store_true',
+                    help='仅限离线模拟配置的公开演示模式（也可用 PIPELINE_PUBLIC_DEMO=1）')
+    sp.add_argument('--bootstrap-token-env',
+                    help='从环境变量读取固定启动令牌（也可用 PIPELINE_DASHBOARD_TOKEN）')
     sp.set_defaults(func=cmd_dashboard)
 
     for parser in sub.choices.values():

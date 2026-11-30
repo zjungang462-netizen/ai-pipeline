@@ -14,10 +14,26 @@ This file contains ready-to-copy text for **Devpost**, **YouTube Studio**, and *
   `Frankenstein`
 - **Built With Tags**:
   `kiro`, `python`, `claude-code`, `openai-api`, `deepseek`, `qwen`, `docker`, `sqlite`, `server-sent-events`, `git`
-- **"Try it out" Links** (add all 3 after pushing & creating the GitHub Release):
-  1. `GitHub Repository` -> `https://github.com/zjungang462-netizen/ai-pipeline`
-  2. `Judge Quickstart (START-HERE)` -> `https://github.com/zjungang462-netizen/ai-pipeline/blob/main/START-HERE.md`
-  3. `Verified Judge Release (ZIP)` -> `https://github.com/zjungang462-netizen/ai-pipeline/releases/latest`
+- **"Try it out" Links** (put the Live Hosted Workbench URL FIRST after deploying via `render.yaml` / Docker!):
+  1. `Live Functional Application (Hosted English Workbench)` -> `https://<your-deployed-url>` *(e.g. `https://ai-pipeline-workbench.onrender.com` — no login or API key required; starts directly in English + Kiroween theme)*
+  2. `GitHub Repository` -> `https://github.com/zjungang462-netizen/ai-pipeline`
+  3. `Judge Quickstart (START-HERE)` -> `https://github.com/zjungang462-netizen/ai-pipeline/blob/main/START-HERE.md`
+  4. `Verified Judge Release (ZIP)` -> `https://github.com/zjungang462-netizen/ai-pipeline/releases/latest`
+- **Devpost "Testing Instructions / Access Credentials" Field (Copy-Paste into the Submission Form)**:
+  ```text
+  Live Application URL: https://<your-deployed-url>
+  Login Credentials: None required (public sandbox demo auto-initializes a same-origin session with zero API keys needed; if your deployment uses PIPELINE_DASHBOARD_TOKEN, paste the access token here).
+
+  60-Second Interactive Browser Walkthrough:
+  1. Open the Live Application URL above (loads directly in English and the Kiroween theme; free-tier containers may take ~30s to wake on first load).
+  2. If a previous judge left an active run in "Waiting for approval" in the left sidebar, click it to inspect and click "Review & approve this artifact" (or "Stop execution") before starting a fresh run.
+  3. Click "⚡ Load the five-stage demo template" on the home screen, then click "Create & start".
+  4. Watch the 5-stage evidence loop run (~5s): Attempt #1 intentionally writes a buggy normalize(value), real Python assertions exit with code 1 and persist a test_feedback event, Attempt #2 repairs the code in an isolated Git worktree and passes (exit code 0), and an independent non-executing Python AST reviewer writes review_verdict.json before pausing at Human acceptance.
+  5. Click "View code diff ↗" on Implementation, open "review_verdict.json" under Artifact archive, and click "Review & approve this artifact" on Human acceptance to complete all 5 stages.
+
+  Local Zero-Key CLI Alternative (Python 3.11+ & Git, zero pip install):
+  python -X utf8 agent-orchestrator/scripts/verify_judge_demo.py
+  ```
 - **Portfolio Profile `Website` Field**:
   `https://github.com/zjungang462-netizen/ai-pipeline`
 - **Recommended 4 English Screenshot Captions (in `🎃 Kiroween` theme, `?lang=en`)**:
@@ -94,7 +110,7 @@ cd agent-orchestrator
 python -X utf8 -m orchestrator.cli --lang en dashboard --config kiroween-demo.example.toml --port 8766 --open
 ```
 
-Click **`◐ Light`** twice in the top bar for the **`🎃 Kiroween`** theme, click **`⚡ Load the five-stage demo template`**, and watch the failure -> repair -> diff -> approval loop live in your browser. *(Note: The zero-key demo uses deterministic scripted adapters to prove engine transitions, real OS assertions, AST review, and hash-locked gates; live API/CLI configs are documented in [`agent-orchestrator/README.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/agent-orchestrator/README.md).)*
+Click **`◐ Light`** twice in the top bar for the **`🎃 Kiroween`** theme (the hosted public demo loads in English + Kiroween automatically), click **`⚡ Load the five-stage demo template`**, and watch the failure -> repair -> diff -> approval loop live in your browser. *(Note: The zero-key demo uses deterministic scripted adapters to prove engine transitions, real OS assertions, AST review, and hash-locked gates; live API/CLI configs are documented in [`agent-orchestrator/README.en.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/agent-orchestrator/README.en.md).)*
 
 ---
 
@@ -180,12 +196,13 @@ Building AI Pipeline taught us that **constraining AI agents with deterministic 
 
 ## Repository Guide
 
+- **Main English README**: [`README.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/README.md)
 - **Judge 60-Second Quickstart**: [`START-HERE.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/START-HERE.md)
 - **English Architecture & Walkthrough**: [`README.en.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/README.en.md)
 - **Kiro Specs, Steering & Hooks**: [`.kiro/`](https://github.com/zjungang462-netizen/ai-pipeline/tree/main/.kiro)
-- **Adapter & Config Schema Reference**: [`agent-orchestrator/README.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/agent-orchestrator/README.md)
-- **Offline vs. Live Verification Boundaries**: [`agent-orchestrator/DELIVERY.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/agent-orchestrator/DELIVERY.md)
-- **Operations & Recovery Guide**: [`agent-orchestrator/OPERATIONS.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/agent-orchestrator/OPERATIONS.md)
+- **English Orchestrator & Adapter Reference**: [`agent-orchestrator/README.en.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/agent-orchestrator/README.en.md)
+- **English Verification Boundaries**: [`agent-orchestrator/DELIVERY.en.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/agent-orchestrator/DELIVERY.en.md)
+- **English Operations & Hosted Deployment Guide**: [`agent-orchestrator/OPERATIONS.en.md`](https://github.com/zjungang462-netizen/ai-pipeline/blob/main/agent-orchestrator/OPERATIONS.en.md)
 ````
 
 ---
@@ -290,3 +307,30 @@ python -X utf8 agent-orchestrator/scripts/release.py --output $releaseOut
 ```
 
 Then open `https://github.com/zjungang462-netizen/ai-pipeline/releases/new`, select tag `v0.5.10` (create it if needed), attach the generated `.zip` archive from `$releaseOut`, and click **Publish release**.
+
+---
+
+## 6. Hosted Live URL Deployment (Render Blueprint — 2 Minutes)
+
+1. Push the latest `main` branch (which includes `Dockerfile`, `render.yaml`, and English-first docs) to GitHub.
+2. Open `https://dashboard.render.com/blueprint/new` -> select `zjungang462-netizen/ai-pipeline` -> click **Apply**.
+3. Wait ~2 minutes for Docker build + `/api/health` green check.
+4. Open the generated `https://ai-pipeline-workbench.onrender.com` URL in an **incognito browser window** to verify:
+   - Loads directly in **English** with the **`🎃 Kiroween`** theme and **zero login barrier**.
+   - Clicking **`⚡ Load the five-stage demo template`** -> **`Create & start`** completes the failure -> repair -> diff -> AST review -> human approval loop cleanly.
+5. Paste the live URL and Section 1's Testing Instructions directly into your **Devpost Submission Form** and click **Save**.
+
+---
+
+## 7. Reply to Devpost Reviewer (Keri Kramer) — Send ONLY After Saving the Submission Form
+
+```text
+Hi Keri,
+
+Thank you for the review and clear guidance! I have updated the Devpost Submission Form directly (not just this thread) to resolve both items ahead of the December 4 deadline:
+
+1. Functional Application Access: Added a live publicly accessible URL to the hosted English interactive workbench in the Submission Form ("Try it out" links and Testing Instructions), along with step-by-step judge testing instructions (no login credentials or API keys are required to run the full 5-stage failure -> repair -> AST review -> human approval loop).
+2. English Translation Coverage: Updated the GitHub repository default README.md and all linked documentation (START-HERE.md, README.en.md, agent-orchestrator/README.en.md, DELIVERY.en.md, OPERATIONS.en.md), verified all Devpost text fields/screenshots are in English, and ensured the demonstration video includes full English text/captions.
+
+Please let me know if anything else is needed for eligibility. Thanks again!
+```

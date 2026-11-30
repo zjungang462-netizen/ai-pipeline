@@ -175,6 +175,21 @@ class TestCLIEntry(unittest.TestCase):
                 cli.cmd_dashboard(args)
         serve.assert_not_called()
 
+    def test_dashboard_public_demo_resolves_cloud_port_and_origin(self):
+        args = SimpleNamespace(config=[], database='fixture.sqlite3', port=8766,
+                               open=False, host='0.0.0.0', origin='http://localhost:8766',
+                               lang='en', public_demo=False, bootstrap_token_env=None)
+        env = {'PIPELINE_PUBLIC_DEMO': '1', 'PORT': '10000',
+               'RENDER_EXTERNAL_URL': 'https://ai-pipeline-workbench.onrender.com'}
+        with mock.patch.dict(os.environ, env, clear=False), \
+                mock.patch('orchestrator.dashboard.server.serve') as serve:
+            self.assertEqual(cli.cmd_dashboard(args), 0)
+        serve.assert_called_once_with(
+            Path('fixture.sqlite3').resolve(), [], 10000,
+            host='0.0.0.0', open_browser=False, language='en',
+            origin='https://ai-pipeline-workbench.onrender.com', public_demo=True,
+        )
+
     def test_worker_serve_closes_server_on_exit_and_failure(self):
         args = SimpleNamespace(secret_env='WORKER_TEST_SECRET', worker_id='worker-test', host='127.0.0.1', port=8766)
         for error in (None, RuntimeError('join failed'), KeyboardInterrupt()):

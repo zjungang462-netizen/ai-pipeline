@@ -1,0 +1,14 @@
+# Render Blueprint for AI Pipeline (Kiroween 2026 Hosted English Demo Workbench)
+# Deploy directly from GitHub: https://dashboard.render.com/blueprint/new
+services:
+  - type: web
+    name: ai-pipeline-workbench
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PIPELINE_PUBLIC_DEMO
+        value: "1"
+      - key: PIPELINE_LANG
+        value: "en"

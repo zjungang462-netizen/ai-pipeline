@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import ipaddress
 import json
 import os
 import secrets
@@ -21,10 +22,14 @@ from ..collaboration.projection import read_artifact
 class MissingField(ValueError):
     """请求体缺少必填字段：属于客户端错误（400），不是资源不存在（404）。"""
 
+    def __init__(self, key):
+        self.field = key
+        super().__init__(f'请求缺少字段：{key}')
+
 
 class RequestBody(dict):
     def __missing__(self, key):
-        raise MissingField(f'请求缺少字段：{key}')
+        raise MissingField(key)
 
 
 _STATIC_FILES = {
@@ -38,34 +43,91 @@ _STATIC_CACHE: dict = {}
 _STATIC_LOCK = threading.Lock()
 
 
-def _static_asset(name):
-    """按 (mtime, size) 缓存原文、gzip 与 ETag；文件改动后自动失效。"""
+def _static_asset(name, *, default_lang='zh', default_theme=''):
+    """按 (mtime, size, 注入选项) 缓存原文、gzip 与 ETag；文件改动后自动失效。"""
     import gzip
     import hashlib
     path = Path(__file__).parent / 'static' / name
     info = path.stat()
+    inject_lang = default_lang == 'en' and name == 'index.html'
+    inject_theme = bool(default_theme) and name == 'index.html'
+    cache_name = (name, 'en' if inject_lang else 'zh', default_theme if inject_theme else '')
     key = (info.st_mtime_ns, info.st_size)
     with _STATIC_LOCK:
-        cached = _STATIC_CACHE.get(name)
+        cached = _STATIC_CACHE.get(cache_name)
     if cached and cached[0] == key:
         return cached[1]
     raw = path.read_bytes()
+    if inject_lang or inject_theme:
+        attrs = []
+        if inject_lang:
+            attrs.append('lang="en" data-default-lang="en"')
+        else:
+            attrs.append('lang="zh-CN"')
+        if inject_theme:
+            attrs.append(f'data-default-theme="{default_theme}"')
+        raw = raw.replace(b'<html lang="zh-CN">', f'<html {" ".join(attrs)}>'.encode('utf8'), 1)
     asset = {
         'raw': raw,
         'etag': f'"{hashlib.sha256(raw).hexdigest()[:16]}"',
         'gzip': gzip.compress(raw, compresslevel=6) if len(raw) >= 1024 else None,
     }
     with _STATIC_LOCK:
-        _STATIC_CACHE[name] = (key, asset)
+        _STATIC_CACHE[cache_name] = (key, asset)
     return asset
 
 
+def _is_health_probe_host(host_header: str) -> bool:
+    """仅用于只读 /api/health 探针：允许云端健康检查使用回环或私网 IP Host。"""
+    raw = (host_header or '').strip()
+    if not raw:
+        return False
+    try:
+        hostname = (urlsplit(f'http://{raw}').hostname or '').lower()
+    except ValueError:
+        return False
+    if not hostname:
+        return False
+    if hostname == 'localhost':
+        return True
+    try:
+        addr = ipaddress.ip_address(hostname)
+    except ValueError:
+        return False
+    return addr.is_loopback or addr.is_private
+
+
+def _validate_public_demo_configs(service: Service) -> None:
+    projects = service.list_projects()
+    if not projects:
+        raise ValueError('Public demo mode requires at least one offline fake-adapter simulation config')
+    for project in projects:
+        if project.get('unavailable'):
+            raise ValueError(f'Public demo config is unavailable: {project.get("name")}')
+        cfg = service.config(project['config'])
+        if not cfg.adapters or any(adapter.type != 'fake' for adapter in cfg.adapters.values()):
+            raise ValueError('Public demo mode only permits offline fake-adapter simulation configs')
+
+
 class Application:
-    def __init__(self, database, configs, *, recover=True):
+    def __init__(self, database, configs, *, recover=True, language='zh',
+                 bootstrap_token=None, public_demo=False):
         from .._version import __version__
         self.version = __version__
+        self.language = 'en' if language == 'en' else 'zh'
+        self.public_demo = bool(public_demo)
+        if bootstrap_token is not None:
+            token = str(bootstrap_token).strip()
+            if len(token) < 12 or any(ch.isspace() for ch in token):
+                raise ValueError('Dashboard bootstrap token must be at least 12 non-whitespace characters')
+            self.bootstrap = token
+            self.require_token = True
+        else:
+            self.bootstrap = secrets.token_urlsafe(32)
+            self.require_token = not self.public_demo
         self.service = Service(database, configs, recover=recover)
-        self.bootstrap = secrets.token_urlsafe(32)
+        if self.public_demo:
+            _validate_public_demo_configs(self.service)
         self.session = secrets.token_urlsafe(32)
         self.csrf = secrets.token_urlsafe(24)
         self.origin = ''
@@ -201,11 +263,14 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return False
 
+    def _msg(self, zh, en):
+        return en if getattr(self.app, 'language', 'zh') == 'en' else zh
+
     def handle_request(self, method):
         # 限制同时处理的请求数，避免线程与 SQLite 会话无界增长。
         if not self.app.request_slots.acquire(blocking=False):
             try:
-                return self.respond({'error': '工作台繁忙，请稍后重试'}, 503)
+                return self.respond({'error': self._msg('工作台繁忙，请稍后重试', 'Workbench is busy; please retry shortly')}, 503)
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
                 self.close_connection = True
                 return
@@ -231,15 +296,18 @@ class Handler(BaseHTTPRequestHandler):
     def handle_session_request(self, method):
         try:
             expected_host = urlsplit(self.app.origin).netloc
-            if self.headers.get('Host') != expected_host:
-                return self.respond({'error': '不接受其他 Host'}, 403)
             parsed = urlsplit(self.path)
             path = unquote(parsed.path)
             query = parse_qs(parsed.query, keep_blank_values=True)
+            req_host = (self.headers.get('Host') or '').strip()
+            host_ok = req_host.lower() == expected_host.lower()
+            if not host_ok and not (path == '/api/health' and method == 'GET' and _is_health_probe_host(req_host)):
+                return self.respond({'error': self._msg('不接受其他 Host', 'Host header is not allowed')}, 403)
             if path == '/api/health' and method == 'GET':
                 stats = self.app.service.last_sync_stats
                 return self.respond({
                     'status': 'ok', 'pid': os.getpid(), 'version': self.app.version,
+                    'public_demo': self.app.public_demo,
                     'projection': {
                         'errors': stats.get('errors', 0),
                         'last_error': self.app.service.last_sync_error or stats.get('last_error', ''),
@@ -247,7 +315,11 @@ class Handler(BaseHTTPRequestHandler):
                 })
             if method == 'GET' and path in _STATIC_FILES:
                 name, content_type = _STATIC_FILES[path]
-                asset = _static_asset(name)
+                asset = _static_asset(
+                    name,
+                    default_lang=self.app.language,
+                    default_theme='kiroween' if self.app.public_demo else '',
+                )
                 etag = asset['etag']
                 if self.headers.get('If-None-Match') == etag:
                     self.send_response(304)
@@ -271,25 +343,27 @@ class Handler(BaseHTTPRequestHandler):
             body = RequestBody()
             if method == 'POST':
                 if self.headers.get('Origin') != self.app.origin:
-                    return self.respond({'error': '写操作必须来自同一工作台'}, 403)
+                    return self.respond({'error': self._msg('写操作必须来自同一工作台', 'Write requests must originate from the same workbench')}, 403)
                 length = int(self.headers.get('Content-Length', '0'))
                 if not 0 < length <= 256000 or self.headers.get('Content-Type', '').split(';')[0].strip().lower() != 'application/json':
-                    return self.respond({'error': '请求必须为有界 JSON 对象'}, 400)
+                    return self.respond({'error': self._msg('请求必须为有界 JSON 对象', 'Request body must be a bounded JSON object')}, 400)
                 body = json.loads(self.rfile.read(length))
                 if not isinstance(body, dict):
-                    raise ValueError('请求必须为 JSON 对象')
+                    raise ValueError(self._msg('请求必须为 JSON 对象', 'Request body must be a JSON object'))
                 body = RequestBody(body)
             if path == '/api/session' and method == 'POST':
                 token = body.get('token')
                 if not isinstance(token, str) or not hmac.compare_digest(token, self.app.bootstrap):
-                    return self.respond({'error': '请使用终端中本次启动的工作台链接'}, 401)
-                return self.respond({'csrf': self.app.csrf, 'single_user': True, 'version': self.app.version}, cookie=True)
+                    return self.respond({'error': self._msg('请使用终端中本次启动的工作台链接', 'Invalid session token; open the full workbench URL or check your access token')}, 401)
+                return self.respond({'csrf': self.app.csrf, 'single_user': True, 'public_demo': self.app.public_demo, 'version': self.app.version}, cookie=True)
+            if path == '/api/session' and method == 'GET' and self.app.public_demo and not self.app.require_token:
+                return self.respond({'csrf': self.app.csrf, 'single_user': True, 'public_demo': True, 'version': self.app.version}, cookie=True)
             if not self.authorised():
-                return self.respond({'error': '请使用本机终端中的工作台链接建立会话'}, 401)
+                return self.respond({'error': self._msg('请使用本机终端中的工作台链接建立会话', 'Session required; open the workbench link or enter your access token')}, 401)
             if method == 'POST' and not hmac.compare_digest(self.headers.get('X-Workbench-CSRF', ''), self.app.csrf):
-                return self.respond({'error': '请求令牌无效'}, 403)
+                return self.respond({'error': self._msg('请求令牌无效', 'Invalid CSRF token')}, 403)
             if path == '/api/session' and method == 'GET':
-                return self.respond({'csrf': self.app.csrf, 'single_user': True, 'version': self.app.version})
+                return self.respond({'csrf': self.app.csrf, 'single_user': True, 'public_demo': self.app.public_demo, 'version': self.app.version})
             service, store = self.app.service, self.app.service.store
             from ..collaboration import insights
             parts = path.strip('/').split('/')
@@ -309,6 +383,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.respond(insights.failure_page(service, query.get('after', [None])[0],
                                                          int(query.get('limit', ['50'])[0])))
             if path == '/api/models/catalog' and method == 'GET':
+                if self.app.public_demo:
+                    return self.respond({'adapters': {}, 'public_demo': True})
                 from ..collaboration.model_catalog import discover_local_catalog
                 force = query.get('refresh', ['0'])[0] in ('1', 'true', 'yes')
                 proxy_url = ''
@@ -343,6 +419,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/api/projects' and method == 'GET':
                 return self.respond({'projects': service.list_projects()})
             if path == '/api/projects/register' and method == 'POST':
+                if self.app.public_demo:
+                    return self.respond({'error': self._msg('公开演示模式下不可新增或修改项目配置', 'Registering or editing projects is disabled in public demo mode')}, 403)
                 self.idem()
                 from ..collaboration import project_manager
                 return self.respond(project_manager.register_managed_project(service, body), 201)
@@ -362,6 +440,8 @@ class Handler(BaseHTTPRequestHandler):
                 if action == 'stages' and method == 'GET':
                     return self.respond(project_manager.project_stage_definition(service, project_id))
                 if action == 'remove' and method == 'POST':
+                    if self.app.public_demo:
+                        return self.respond({'error': self._msg('公开演示模式下不可移除项目配置', 'Removing projects is disabled in public demo mode')}, 403)
                     self.idem()
                     raw_del = body.get('delete_config_file', False)
                     if type(raw_del) is not bool:
@@ -370,6 +450,8 @@ class Handler(BaseHTTPRequestHandler):
                         service, project_id, delete_config_file=raw_del
                     ))
                 if action == 'arena':
+                    if method == 'POST' and self.app.public_demo:
+                        return self.respond({'error': self._msg('公开演示模式下不可启动双模型竞技场', 'Dual-model arena is disabled in public demo mode')}, 403)
                     from ..collaboration import arena_jobs
                     entry = store.project(project_id)
                     cfg = service.config(entry['config'])
@@ -401,6 +483,8 @@ class Handler(BaseHTTPRequestHandler):
                     events = lambda cursor: arena_jobs.read_events(cfg, project_id, job_id, cursor)
                     return self.arena_stream(events, query)
             if len(parts) == 5 and parts[:2] == ['api', 'projects'] and parts[3:] == ['arena', 'apply'] and method == 'POST':
+                if self.app.public_demo:
+                    return self.respond({'error': self._msg('公开演示模式下不可合入竞技场候选', 'Applying arena candidates is disabled in public demo mode')}, 403)
                 self.idem()
                 from ..arena import apply_arena_winner
                 from ..collaboration import arena_jobs, project_manager
@@ -507,12 +591,14 @@ class Handler(BaseHTTPRequestHandler):
                 if action == 'diff' and method == 'GET' and len(parts) == 5:
                     from ..collaboration.projection import code_diff
                     return self.respond(code_diff(run, parts[4], query.get('mode', ['previous'])[0]))
-            return self.respond({'error': '接口不存在'}, 404)
+            return self.respond({'error': self._msg('接口不存在', 'Endpoint not found')}, 404)
         except Conflict as error:
             body = {'error': str(error)}
             if error.run_id:
                 body['run_id'] = error.run_id
             return self.respond(body, 409)
+        except MissingField as error:
+            return self.respond({'error': self._msg(str(error), f'Missing required field: {error.field}')}, 400)
         except KeyError as error:
             return self.respond({'error': str(error)}, 404)
         except (ValueError, TypeError) as error:
@@ -525,14 +611,14 @@ class Handler(BaseHTTPRequestHandler):
     def idem(self):
         value = self.headers.get('Idempotency-Key', '')
         if not 8 <= len(value) <= 160:
-            raise ValueError('缺少合法幂等标识')
+            raise ValueError(self._msg('缺少合法幂等标识', 'Missing or invalid Idempotency-Key'))
         return value
 
     def arena_stream(self, events, query):
         cursor = max(0, int(self.headers.get('Last-Event-ID') or query.get('after', ['0'])[0]))
         # 先占实时连接名额再查首批事件：名额已满时不做无用的读盘和查询。
         if not self.app.streams.acquire(blocking=False):
-            return self.respond({'error': '实时连接数量已到上限'}, 429)
+            return self.respond({'error': self._msg('实时连接数量已到上限', 'Maximum live stream limit reached')}, 429)
         try:
             rows, terminal = events(cursor)
         except BaseException:
@@ -571,7 +657,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def stream(self, run, query):
         if not self.app.streams.acquire(blocking=False):
-            return self.respond({'error': '实时连接数量已到上限'}, 429)
+            return self.respond({'error': self._msg('实时连接数量已到上限', 'Maximum live stream limit reached')}, 429)
         headers_sent = False
         try:
             cursor = max(0, int(self.headers.get('Last-Event-ID') or query.get('after', ['0'])[0]))
@@ -621,9 +707,11 @@ class Handler(BaseHTTPRequestHandler):
         self.handle_request('POST')
 
 
-def create_server(database, configs, port=8765, *, recover=True, host='127.0.0.1', origin=None):
+def create_server(database, configs, port=8765, *, recover=True, host='127.0.0.1', origin=None,
+                  language='zh', bootstrap_token=None, public_demo=False):
     expected_origin = _normalise_origin(origin) if origin else None
-    app = Application(database, configs, recover=recover)
+    app = Application(database, configs, recover=recover, language=language,
+                      bootstrap_token=bootstrap_token, public_demo=public_demo)
     server = WorkbenchServer((host, port), Handler)
     server.application = app
     default_host = 'localhost' if host.lower() == 'localhost' else f'[{host}]' if ':' in host else '127.0.0.1'
@@ -633,18 +721,34 @@ def create_server(database, configs, port=8765, *, recover=True, host='127.0.0.1
 
 
 def serve(database, configs, port=8765, *, open_browser=False, language='zh', host='127.0.0.1',
-          origin=None):
-    server = create_server(database, configs, port, host=host, origin=origin)
+          origin=None, bootstrap_token=None, public_demo=False):
+    create_kwargs = dict(host=host, origin=origin)
+    if language != 'zh':
+        create_kwargs['language'] = language
+    if bootstrap_token is not None:
+        create_kwargs['bootstrap_token'] = bootstrap_token
+    if public_demo:
+        create_kwargs['public_demo'] = True
+    server = create_server(database, configs, port, **create_kwargs)
     app = server.application
-    url = (f'{app.origin}/?lang=en#token={app.bootstrap}' if language == 'en'
-           else f'{app.origin}/#token={app.bootstrap}')
+    if public_demo and bootstrap_token is None:
+        url = f'{app.origin}/?lang=en' if language == 'en' else f'{app.origin}/'
+    else:
+        url = (f'{app.origin}/?lang=en#token={app.bootstrap}' if language == 'en'
+               else f'{app.origin}/#token={app.bootstrap}')
     if language == 'en':
         print(f'Workbench: {url}', flush=True)
-        print('Local single-user service. Closing the page does not stop independently running tasks.', flush=True)
+        if public_demo:
+            print('Hosted public demo mode (offline fake-adapter simulation only; host project registration disabled).', flush=True)
+        else:
+            print('Local single-user service. Closing the page does not stop independently running tasks.', flush=True)
     else:
         print(f'工作台：{url}', flush=True)
-        print('仅本机单用户。关闭页面不停止已启动的独立任务进程。', flush=True)
-    if host != '127.0.0.1':
+        if public_demo:
+            print('公开演示模式（仅限离线模拟配置；已禁用项目注册与本机工具探测）。', flush=True)
+        else:
+            print('仅本机单用户。关闭页面不停止已启动的独立任务进程。', flush=True)
+    if host != '127.0.0.1' and not (public_demo and bootstrap_token is None):
         warning = ('Listening beyond loopback; keep the bootstrap token private and restrict network access.'
                    if language == 'en' else
                    '监听地址不限于回环；请保密启动令牌，并用防火墙或 SSH 隧道限制访问。')

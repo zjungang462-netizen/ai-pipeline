@@ -1,3 +1,5 @@
+> **English Version**: See **[README.en.md](README.en.md)** for the English orchestrator & adapter reference, **[DELIVERY.en.md](DELIVERY.en.md)** for verification boundaries, **[OPERATIONS.en.md](OPERATIONS.en.md)** for deployment & operations, or **[START-HERE.md](../START-HERE.md)** for the 60-second judge quickstart.
+
 # 多智能体开发流水线编排器
 
 按配置把设计、编码、真实命令测试和独立审查串成可恢复的串行流程。支持 OpenAI 兼容 API 与具名 CLI 适配器，提供本地单用户工作台、审批和运行证据。运行使用 Python 标准库；完整开发验证还需要 Git 和 Node.js。

@@ -1,56 +1,132 @@
-> **Kiroween 2026 Judges & English Readers**: Start with **[START-HERE.md](START-HERE.md)** for the 1-command zero-key verification (`verify_judge_demo.py`) and interactive English workbench guide, or read **[README.en.md](README.en.md)** for the full `Frankenstein` architecture and `/.kiro` integration overview.
+# AI Pipeline — Evidence-First Multi-Agent Workbench
 
-# AI Pipeline (`agent-orchestrator`)
+> **Kiroween 2026 Submission (`Frankenstein` Category)** · **Zero-Dependency Python 3.11+ Standard Library** · [Judge 60-Second Quickstart (`START-HERE.md`)](START-HERE.md) · [中文文档 (Chinese)](README.zh-CN.md)
 
-基于证据链、确定性测试门禁与人工哈希审批的多智能体研发流水线编排器与本机协作工作台（当前版本 **v0.5.10**，Python 3.11+ 标准库零第三方运行时依赖）。
-
----
-
-## 核心特性
-
-- **异构模型与 CLI 编排（Frankenstein Stitch）**：统一编排 `openai_compat` API、`cli_claude`、`cli_codex`、`cli_qwen`、`cli_qoder`、`cli_agy`、`cli_dsh` 及容器隔离的 `cli_grok` / `cli_doubao` 共 10 种执行器。
-- **不轻信模型自述的硬核验证**：模型退出码 `0` 不代表任务完成；编码阶段强制 Git 隔离 worktree 与非空净变更校验，测试阶段由引擎直接执行固定 `argv` 命令取证，未通过自动携带失败证据打回重修（有界轮次与停滞熔断）。
-- **SHA-256 证据封存与审批门禁**：每次尝试封存输入指纹、`manifest.json`、红绿代码 Diff 与结构化 `review_verdict.json`；人工审批、断点续跑与受控部署均严格校验产物哈希与提交 SHA。
-- **本机实时协作工作台**：内置零依赖 HTTP/SSE 双语工作台（支持中文 / English 无损切换与 `🎃 Kiroween` 主题）、多模型只读圆桌交叉质询、隔离 Worktree 双模型竞技场（Best-of-N）及历史路由自优化推荐。
-- **深度 Kiro 规范驱动工程**：完整包含 [`.kiro/specs/`](.kiro/specs/) 模块架构规格、[`architecture-standards.md`](.kiro/steering/architecture-standards.md) 架构护栏与 [`verify-orchestrator-tests.json`](.kiro/hooks/verify-orchestrator-tests.json)（及 [`.kiro.hook`](.kiro/hooks/verify-orchestrator-tests.kiro.hook)）保存后自动回归钩子。
+**AI Pipeline** (`agent-orchestrator`, **v0.5.10**) stitches heterogeneous cloud LLM APIs, local authenticated coding CLIs, hardened Docker sandboxes, deterministic OS test processes, non-executing AST/JSON reviews, and hash-locked human approval gates into one verifiable multi-agent engineering workbench—with **zero third-party Python runtime dependencies (`0` `pip install` packages)**.
 
 ---
 
-## 零配置快速体验（无需任何 API Key）
+## Core Highlights
 
-在仓库根目录一键运行五阶段闭环自动核验（包含「首次实现错误 → 真实单测打回 → 二次修复通过 → 脚本化 AST 审查 → 人工审批放行 → 幂等续跑」全链路）：
+- **10-Runtime Frankenstein Adapter Layer**: Orchestrates `openai_compat` HTTP/SSE APIs, local coding CLIs (`cli_claude`, `cli_codex`, `cli_qwen`, `cli_qoder`, `cli_agy`, `cli_dsh`), hardened non-root Docker sandboxes (`cli_grok`, `cli_doubao`), and deterministic offline `fake` adapters for zero-key verification.
+- **Evidence Over Model Self-Report**: An agent exiting with code `0` never marks a stage complete. `code` stages require non-empty Git net diffs within allowlisted files; `test` stages invoke fixed OS `argv` commands directly without LLM involvement and feed failure evidence back to `coding` within bounded repair rounds and stall circuit-breakers.
+- **SHA-256 Sealed Artifacts & Human Approval Gates**: Every attempt archives input fingerprints, `manifest.json`, red/green Git diffs, and structured `review_verdict.json`. Human `approve`, checkpoint `resume`, and controlled `deploy` strictly verify artifact hashes and Git commit SHAs.
+- **Real-Time Collaborative Workbench (`🎃 Kiroween` Theme + English/Chinese Toggle)**: Embedded zero-dependency HTTP/SSE UI featuring live task rooms, red/green diff viewers, read-only multi-agent roundtables, isolated Git worktree Best-of-N dual-model Arena, and empirical route recommendations.
+- **Spec-Driven Engineering with Kiro (`/.kiro`)**: Full requirements/design/task specs in [`.kiro/specs/`](.kiro/specs/), always-on constraints in [`.kiro/steering/architecture-standards.md`](.kiro/steering/architecture-standards.md), and automated `PostFileSave` verification hooks in [`.kiro/hooks/verify-orchestrator-tests.json`](.kiro/hooks/verify-orchestrator-tests.json).
 
-```powershell
+---
+
+## Try It in 60 Seconds (Zero API Keys, Zero `pip install`)
+
+**Prerequisites:** Python `3.11+` and `git` on `PATH`.
+
+### 1. One-Command Automated Verification (~5 seconds)
+
+From the repository root, run:
+
+```bash
 python -X utf8 agent-orchestrator/scripts/verify_judge_demo.py
 ```
 
-启动本机可视化协作工作台（英文界面可加 `--lang en`）：
+Expected output:
 
-```powershell
-cd agent-orchestrator
-python -X utf8 -m orchestrator.cli dashboard --config kiroween-demo.example.toml --port 8766 --open
+```text
+Judge demo passed: test 1 -> 0, two coding attempts, review passed, approval completed.
 ```
 
-> 若 `8766` 端口已占用，请改用任意空闲端口（如 `--port 8776`）。工作台仅监听本机回环地址并使用一次性启动令牌建立同源会话；凭据、运行数据库与日志均不提交到仓库。
+This executes [`kiroween-demo.example.toml`](agent-orchestrator/kiroween-demo.example.toml) in an isolated temporary directory:
+1. **Intentional Failure & Real OS Test Gate**: Coding attempt `#1` writes an unnormalized `return value`; real Python assertions exit with code `1` (`AssertionError`), and the engine persists a `test_feedback` event.
+2. **Bounded Repair Loop**: Coding attempt `#2` reads the persisted failure and writes `'-'.join(value.lower().split())`; the exact same Python assertion command re-runs and exits with code `0`.
+3. **Non-Executing AST Review**: The `acceptance` stage parses `coding_output.py` via Python's `ast` module without executing untrusted code, writes `review_verdict.json` (`"verdict": "pass"`), seals SHA-256 manifests, and pauses at the human approval gate (**CLI exit code `11`**).
+4. **Hash-Verified Approval & Idempotent Resume**: `approve --stage acceptance` verifies hashes to finish all 5 stages (**exit code `0`**), and `resume` confirms completed stages are never re-run.
+
+### 2. Interactive Browser Workbench (English UI + `🎃 Kiroween` Theme)
+
+Launch the local workbench directly in English:
+
+```bash
+cd agent-orchestrator
+python -X utf8 -m orchestrator.cli --lang en dashboard --config kiroween-demo.example.toml --port 8766 --open
+```
+
+> If port `8766` is occupied, choose any free port (for example `--port 8776`) and open the printed `http://127.0.0.1:<port>/?lang=en#token=...` URL.
+
+Inside the workbench:
+1. Click **`◐ Light`** twice in the top bar for the **`🎃 Kiroween`** theme (hosted public demos start in English + Kiroween theme automatically).
+2. Click **`⚡ Load the five-stage demo template`** -> **`Create & start`**.
+3. Inspect **Test verification (`#1` failed -> `#2` passed)**, click **`View code diff ↗`** on **Implementation**, open `review_verdict.json` in **Artifact archive**, and click **`Review & approve this artifact`** on **Human acceptance**.
+
+### 3. Hosted Cloud Demo & Docker Deployment
+
+Build and run locally with Docker:
+
+```bash
+docker build -t ai-pipeline:local .
+docker run --rm -p 127.0.0.1:8766:8766 ai-pipeline:local
+```
+
+For a **publicly hosted read-only sandbox demo** (offline fake-adapter showcase only—project registration, host binary discovery, and live arena CLIs are automatically disabled, while CSRF, `Origin`, `Host`, and `HttpOnly; SameSite=Strict; Secure` session cookies remain enforced):
+
+- **Render (1-Click Blueprint)**: Deploy directly from this repository using [`render.yaml`](render.yaml) (auto-configures `Dockerfile`, `PIPELINE_PUBLIC_DEMO=1`, `PIPELINE_LANG=en`, `/api/health`, dynamic `$PORT`, and `$RENDER_EXTERNAL_URL`).
+- **Docker / Fly.io / Cloud Run / Hugging Face Spaces**: Set `PIPELINE_PUBLIC_DEMO=1`, `PIPELINE_LANG=en`, and `PIPELINE_DASHBOARD_ORIGIN=https://<your-domain>` (auto-detected on Render, Hugging Face Spaces, Railway, and Fly.io). To require a shared judge access token instead of auto-session, also set `PIPELINE_DASHBOARD_TOKEN=<your-secret-token>`. See [`agent-orchestrator/OPERATIONS.en.md`](agent-orchestrator/OPERATIONS.en.md) for full instructions.
 
 ---
 
-## 工程验证与目录导航
+## Screenshots (English Workbench · `🎃 Kiroween` Theme)
 
-进入 `agent-orchestrator` 目录可执行完整静态检查与分层离线验收：
+![English workbench home in the Kiroween theme, with the five-stage demo launcher and an empty task list.](docs/screenshots/aipipeline_01_home.png)
 
-```powershell
+![Demo run scrolled to the first test record: the normalize assertions run for real and exit 1.](docs/screenshots/aipipeline_02_test_failure.png)
+
+![Code diff for the repaired coding attempt: identity return replaced by hyphen-join.](docs/screenshots/aipipeline_03_repair_diff.png)
+
+![AST review verdict, hash-verified human approval, review_verdict.json archive, and all five stages completed.](docs/screenshots/aipipeline_04_review_approval.png)
+
+---
+
+## Architecture Overview
+
+```mermaid
+flowchart LR
+    C["TOML config"] --> A["Unified Adapters<br/>fake / API / CLI / Docker"]
+    A --> E["Resumable Engine<br/>SHA-256 state + evidence"]
+    E --> T["Real OS Tests<br/>(fixed argv)"]
+    E --> R["Independent Review<br/>(review_verdict.json)"]
+    T -->|persisted feedback| A
+    R -->|findings| A
+    T --> P["Hash-Locked Human Approval"]
+    R --> P
+    E --> W["Embedded HTTP/SSE Workbench<br/>(EN / ZH + Kiroween)"]
+    P --> W
+```
+
+> **Simulation vs. Live-Model Boundary**: The zero-key showcase (`kiroween-demo.example.toml`) uses scripted `fake` adapters to prove real engine state transitions, real OS Python assertions, non-executing AST checks, and hash-locked human approval—not LLM code quality. Live API and coding-CLI configurations are documented in [`agent-orchestrator/README.en.md`](agent-orchestrator/README.en.md).
+
+---
+
+## Verification & Kiro Artifacts
+
+Run offline validation checks from `agent-orchestrator/`:
+
+```bash
 python -m orchestrator.cli --version
 python scripts/generate_config_docs.py --check
 python scripts/precommit.py --checks-only --base-ref HEAD
-python scripts/verify_delivery.py --quick --redact-logs --output <仓库外输出目录>
+python -X utf8 scripts/verify_delivery.py --quick --redact-logs --output ../quick-verification
 ```
 
-| 文档 / 目录 | 说明 |
+| Path | Description |
 | --- | --- |
-| [START-HERE.md](START-HERE.md) | 评委与新用户 60 秒零配置上手指南（含 CLI 退出码 `11` 审批门禁说明与浏览器演练步骤） |
-| [README.en.md](README.en.md) | 英文完整架构文档、适配器能力矩阵、Kiro 集成说明与 Docker 启动方式 |
-| [agent-orchestrator/README.md](agent-orchestrator/README.md) | 编排器产品文档与自动生成的配置参数/适配器能力参考表 |
-| [agent-orchestrator/OPERATIONS.md](agent-orchestrator/OPERATIONS.md) | 守护运行、状态备份恢复、受控部署与容器运行时运维手册 |
-| [agent-orchestrator/DELIVERY.md](agent-orchestrator/DELIVERY.md) | 离线确定性验收与真机模型实测边界声明 |
-| [PROJECT_MEMORY.md](PROJECT_MEMORY.md) / [WORK_STATUS.md](WORK_STATUS.md) | 架构演进记忆、阶段性进展记录与维护基准（历史过程文档归档于 [`docs/archive/`](docs/archive/)） |
+| [`START-HERE.md`](START-HERE.md) | 60-second judge & reviewer quickstart (CLI exit code `11` gate walkthrough + browser guide) |
+| [`README.en.md`](README.en.md) | Detailed English walkthrough, CLI lifecycle commands, and verification details |
+| [`agent-orchestrator/README.en.md`](agent-orchestrator/README.en.md) | English orchestrator reference: CLI commands, 10-adapter matrix, and TOML config guide |
+| [`agent-orchestrator/DELIVERY.en.md`](agent-orchestrator/DELIVERY.en.md) | Offline vs. live verification boundaries, test suites, and dual-verified release rules |
+| [`agent-orchestrator/OPERATIONS.en.md`](agent-orchestrator/OPERATIONS.en.md) | Hosted demo deployment (`render.yaml` / Docker), daemon supervision, sandboxes, and state backups |
+| [`.kiro/specs/`](.kiro/specs/) | Kiro architecture blueprint and four module `requirements.md` / `design.md` / `tasks.md` suites |
+| [`.kiro/steering/architecture-standards.md`](.kiro/steering/architecture-standards.md) | Always-on Kiro steering rules (zero runtime dependencies, evidence gates, adapter isolation, hygiene) |
+| [`.kiro/hooks/verify-orchestrator-tests.json`](.kiro/hooks/verify-orchestrator-tests.json) | `PostFileSave` Kiro hook (plus [`.kiro.hook`](.kiro/hooks/verify-orchestrator-tests.kiro.hook) for IDE 0.x) running `verify_judge_demo.py` |
+| [`README.zh-CN.md`](README.zh-CN.md) | Chinese documentation (中文说明) |
+
+## License
+
+Released under the [MIT License](LICENSE).
