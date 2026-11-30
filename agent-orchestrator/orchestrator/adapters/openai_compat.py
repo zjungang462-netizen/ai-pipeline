@@ -114,7 +114,7 @@ def _iter_sse_lines(lines, *, max_bytes: int, deadline: float | None,
         if '最大字节上限' not in str(error) and deadline is not None and time.monotonic() >= deadline:
             raise TimeoutError("SSE 流总时长超时") from None
         raise
-    except OSError as error:
+    except (OSError, AttributeError) as error:
         if abort_reason:
             reason = 'SSE 流已取消' if abort_reason[0] == 'cancelled' else 'SSE 流总时长超时'
             raise TimeoutError(reason) from None
