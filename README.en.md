@@ -132,6 +132,11 @@ ai-pipeline/
 └── README.zh-CN.md                # Chinese documentation
 ```
 
+## Hackathon eligibility & pre-existing code disclosure
+
+- **Built new for Kiroween 2026 (`Frankenstein` category):** Development began from an empty repository on **November 15, 2026** (commit `758a542`, after the October 30, 2026 start date) using Kiro specs (`.kiro/specs/`), steering rules (`.kiro/steering/`), and `PostFileSave` hooks (`.kiro/hooks/`).
+- **Pre-existing code & third-party libraries:** **None.** Every engine, adapter, SQLite store, HTTP/SSE server, and static workbench file (`HTML`/`CSS`/`JS`) in this repository was written from scratch during the hackathon window using only the Python 3.11+ standard library (`0` third-party runtime packages and `0` vendored frontend libraries).
+
 ## License
 
 Released under the [MIT License](LICENSE).

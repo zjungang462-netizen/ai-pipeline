@@ -127,6 +127,11 @@ python -X utf8 scripts/verify_delivery.py --quick --redact-logs --output ../quic
 | [`.kiro/hooks/verify-orchestrator-tests.json`](.kiro/hooks/verify-orchestrator-tests.json) | `PostFileSave` Kiro hook (plus [`.kiro.hook`](.kiro/hooks/verify-orchestrator-tests.kiro.hook) for IDE 0.x) running `verify_judge_demo.py` |
 | [`README.zh-CN.md`](README.zh-CN.md) | Chinese documentation (中文说明) |
 
+## Hackathon Eligibility & Pre-Existing Code Disclosure
+
+- **Built New for Kiroween 2026**: Development started from an empty repository on **November 15, 2026** (initial commit `758a542`, after the October 30, 2026 hackathon start date) for the **`Frankenstein`** category, driven by Kiro specifications ([`.kiro/specs/`](.kiro/specs/)), always-on steering rules ([`.kiro/steering/`](.kiro/steering/)), and `PostFileSave` verification hooks ([`.kiro/hooks/`](.kiro/hooks/)).
+- **Pre-Existing Code & Third-Party Libraries**: **None.** All orchestrator engine modules, 10 adapter integrations, SQLite collaboration store, HTTP/SSE server, and web workbench frontend assets (`HTML`/`CSS`/`JS`) were written from scratch during the hackathon period. The runtime uses **only the Python 3.11+ standard library** (`0` third-party `pip` packages and `0` vendored frontend libraries); external CLIs, APIs, Git, Python, and Docker are invoked strictly across standard OS/HTTP boundaries when configured.
+
 ## License
 
 Released under the [MIT License](LICENSE).
